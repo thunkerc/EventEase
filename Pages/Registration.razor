@@ -1,0 +1,130 @@
+@page "/events/{Id:int}/register"
+@using System.ComponentModel.DataAnnotations
+@inject EventService EventService
+@inject NavigationManager Nav
+
+<PageTitle>Register - EventEase</PageTitle>
+
+@if (evt is null)
+{
+    <p class="status-text">Loading...</p>
+}
+else if (submitted)
+{
+    <div class="confirmation">
+        <h1>You're registered!</h1>
+        <p>Thanks, @registration.FullName. A confirmation has been sent to @registration.Email for <strong>@evt.Name</strong>.</p>
+        <a href="/" class="btn-primary">Browse more events</a>
+    </div>
+}
+else
+{
+    <a href="/events/@Id" class="back-link">&larr; Back to details</a>
+
+    <div class="register-layout">
+        <div class="register-summary">
+            <h2>@evt.Name</h2>
+            <p>@evt.FormattedDate</p>
+            <p>@evt.Location</p>
+            <p class="price">@(evt.Price == 0 ? "Free" : $"${evt.Price:F2}") / ticket</p>
+        </div>
+
+        <EditForm Model="registration" OnValidSubmit="HandleSubmit" class="register-form">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="form-group">
+                <label for="fullName">Full Name <span class="required">*</span></label>
+                <InputText id="fullName" @bind-Value="registration.FullName" class="text-input" placeholder="Jane Doe" />
+                <ValidationMessage For="() => registration.FullName" class="error-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email <span class="required">*</span></label>
+                <InputText id="email" @bind-Value="registration.Email" class="text-input" placeholder="jane@example.com" type="email" />
+                <ValidationMessage For="() => registration.Email" class="error-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="phone">Phone <span class="required">*</span></label>
+                <InputText id="phone" @bind-Value="registration.Phone" class="text-input" placeholder="(555) 555-5555" />
+                <ValidationMessage For="() => registration.Phone" class="error-message" />
+            </div>
+
+            <div class="form-group">
+                <label for="tickets">Number of Tickets <span class="required">*</span></label>
+                <InputNumber id="tickets" @bind-Value="registration.TicketCount" class="text-input" min="1" max="@evt.SpotsLeft" />
+                <ValidationMessage For="() => registration.TicketCount" class="error-message" />
+                <small class="help-text">@evt.SpotsLeft spots remaining</small>
+            </div>
+
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p class="error-text">@errorMessage</p>
+            }
+
+            <button type="submit" class="btn-primary">Confirm Registration</button>
+        </EditForm>
+    </div>
+}
+
+<style>
+    .required {
+        color: #dc3545;
+        font-weight: bold;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 0.25rem;
+    }
+
+    .error-message {
+        color: #dc3545;
+        font-size: 0.875rem;
+        margin-top: 0.25rem;
+    }
+</style>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private EventItem? evt;
+    private EventEase.Models.Registration registration = new();
+    private bool submitted;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        evt = await EventService.GetEventByIdAsync(Id);
+        registration.EventId = Id;
+    }
+
+    private async Task HandleSubmit()
+    {
+        errorMessage = null;
+        if (evt is null) return;
+
+        if (registration.TicketCount < 1 || registration.TicketCount > evt.SpotsLeft)
+        {
+            errorMessage = $"Please select between 1 and {evt.SpotsLeft} tickets.";
+            return;
+        }
+
+        var success = await EventService.RegisterAsync(registration);
+        if (success)
+        {
+            submitted = true;
+        }
+        else
+        {
+            errorMessage = "Sorry, this event just sold out.";
+        }
+    }
+}

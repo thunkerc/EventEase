@@ -1,0 +1,532 @@
+@page "/attendance"
+@using EventEase.Models
+@using EventEase.Services
+@inject EventService EventService
+@inject AttendanceService AttendanceService
+
+<div class="attendance-dashboard container mt-5">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="page-header d-flex justify-content-between align-items-center mb-4">
+                <h1 class="mb-0">Attendance Tracker</h1>
+            </div>
+
+            @if (showCheckinForm)
+            {
+                <div class="card attendance-card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">Check In Attendee</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (!string.IsNullOrWhiteSpace(checkInErrorMessage))
+                        {
+                            <div class="validation-message">@checkInErrorMessage</div>
+                        }
+
+                        <div class="d-flex flex-column gap-3 checkin-form-fields">
+                            <div class="form-group">
+                                <label class="form-label">Select Event</label>
+                                <select class="form-select @(selectedEventId <= 0 && showCheckinValidation ? "input-validation-error" : string.Empty)" @onchange="OnEventChanged">
+                                    <option value="">-- Select an event --</option>
+                                    @foreach (var evt in EventService.GetAllEvents())
+                                    {
+                                        <option value="@evt.Id">@evt.Name (@evt.FormattedDate)</option>
+                                    }
+                                </select>
+                            </div>
+
+                            @if (selectedEventId > 0)
+                            {
+                                <div class="form-group">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" class="form-control @(string.IsNullOrWhiteSpace(newAttendance.FullName) && showCheckinValidation ? "input-validation-error" : string.Empty)" @bind="newAttendance.FullName" placeholder="Enter attendee name">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" class="form-control @(string.IsNullOrWhiteSpace(newAttendance.Email) && showCheckinValidation ? "input-validation-error" : string.Empty)" @bind="newAttendance.Email" placeholder="Enter email address">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Phone</label>
+                                    <input type="tel" class="form-control @(string.IsNullOrWhiteSpace(newAttendance.Phone) && showCheckinValidation ? "input-validation-error" : string.Empty)" @bind="newAttendance.Phone" placeholder="Enter phone number">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Notes</label>
+                                    <textarea class="form-control" @bind="newAttendance.Notes" placeholder="Optional notes" rows="2"></textarea>
+                                </div>
+
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-success" @onclick="CheckInAttendee">Check In</button>
+                                    <button class="btn btn-secondary" @onclick="() => showCheckinForm = false">Cancel</button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <button class="btn btn-primary mb-4" @onclick="() => showCheckinForm = true">+ Check In Attendee</button>
+            }
+        </div>
+    </div>
+
+    @if (events != null && events.Count > 0)
+    {
+        <div class="row">
+            @foreach (var evt in events)
+            {
+                <div class="col-md-6 mb-4">
+                    <div class="card attendance-event-card">
+                        <div class="card-header">
+                            <h5 class="mb-0">@evt.Name</h5>
+                            <small class="text-muted">@evt.FormattedDate at @evt.FormattedTime</small>
+                        </div>
+                        <div class="card-body">
+                            @{
+                                var stats = AttendanceService.GetAttendanceStats(evt.Id, evt);
+                                var attendees = AttendanceService.GetAttendanceByEvent(evt.Id);
+                            }
+                            <div class="row mb-3">
+                                <div class="col-sm-6">
+                                    <div class="stat-item">
+                                        <strong>Total Attendees</strong>
+                                        <div class="stat-value text-primary">@stats.TotalAttendees</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="stat-item">
+                                        <strong>Attendance Rate</strong>
+                                        <div class="stat-value text-success">@stats.FormattedAttendanceRate</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (attendees.Count > 0)
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover attendance-table mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Name</th>
+                                                <th>Check In</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var attendee in attendees)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <strong>@attendee.FullName</strong>
+                                                        <br>
+                                                        <small class="text-muted">@attendee.Email</small>
+                                                    </td>
+                                                    <td>
+                                                        <small>@attendee.FormattedCheckIn</small>
+                                                    </td>
+                                                    <td>
+                                                        @if (attendee.IsPresent)
+                                                        {
+                                                            <span class="badge bg-success">Present</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-danger">Absent</span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        @if (attendee.IsPresent && !attendee.CheckOutTime.HasValue)
+                                                        {
+                                                            <button class="btn btn-sm btn-warning" @onclick="() => CheckOut(attendee.Id)">Check Out</button>
+                                                        }
+                                                        <button class="btn btn-sm btn-danger" @onclick="() => DeleteAttendee(attendee.Id)">Delete</button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted mb-0">No attendance records yet</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    :root {
+        --ink: #14120f;
+        --ink-elev: #1d1a15;
+        --card: #211d17;
+        --border: #35301f;
+        --gold: #d4af37;
+        --gold-bright: #f0c95c;
+        --text: #f2ede1;
+        --text-dim: #b3ab98;
+        --danger: #e0645a;
+        --radius: 10px;
+    }
+
+    .attendance-dashboard {
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+        padding: 1.25rem 1.5rem 2rem;
+        border: 1px solid rgba(212, 175, 55, 0.18);
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at top right, rgba(212, 175, 55, 0.18), transparent 18%),
+            linear-gradient(180deg, rgba(29, 26, 21, 0.96), rgba(20, 18, 15, 1));
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .page-header {
+        padding: 0.5rem 0 0.9rem;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 1.5rem;
+    }
+
+    .page-header h1 {
+        margin: 0;
+        color: var(--gold);
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .card {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+        overflow: hidden;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, var(--ink-elev) 0%, rgba(29, 26, 21, 0.95) 100%);
+        border-bottom: 1px solid var(--border);
+        padding: 20px 22px;
+        color: var(--text);
+    }
+
+    .card-header h5 {
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: var(--gold);
+    }
+
+    .card-header small {
+        color: var(--text-dim);
+    }
+
+    .card-body {
+        padding: 1.15rem 1.2rem;
+    }
+
+    /*.card-body .form-group.form-control{
+        padding:12px;
+    }*/
+
+    .attendance-card .btn-success,
+    .attendance-card .btn-secondary,
+    .attendance-dashboard .btn-primary {
+        border-radius: 10px;
+        font-weight: 700;
+        padding: 0.72rem 1.15rem;
+        transition: filter 0.15s ease, transform 0.15s ease;
+    }
+
+    .attendance-card .btn-success {
+        background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+        color: var(--ink);
+        border: 1px solid var(--gold-bright);
+    }
+
+    .attendance-card .btn-secondary {
+        background: linear-gradient(135deg, rgba(29, 26, 21, 0.95) 0%, rgba(33, 29, 23, 1) 100%);
+        color: var(--text);
+        border: 1px solid var(--border);
+    }
+
+    .attendance-dashboard .btn-primary {
+        background: linear-gradient(135deg, var(--gold), var(--gold-bright));
+        color: var(--ink);
+        border: 1px solid var(--gold-bright);
+        box-shadow: 0 10px 24px rgba(212, 175, 55, 0.15);
+    }
+
+    .attendance-card .btn-success:hover,
+    .attendance-card .btn-secondary:hover,
+    .attendance-dashboard .btn-primary:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+    }
+
+    .form-label {
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .form-control,
+    .form-select,
+    textarea.form-control {
+        background: var(--ink-elev);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 0.55rem 0.85rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .form-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23d4af37' d='M4.5 6l3.5 4 3.5-4z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 14px 14px;
+        appearance: none;
+        -webkit-appearance: none;
+    }
+
+    .form-select option {
+        background: var(--ink-elev);
+        color: var(--text);
+    }
+
+    .form-control:focus,
+    .form-select:focus,
+    textarea.form-control:focus {
+        background: var(--ink-elev);
+        color: var(--text);
+        border-color: var(--gold);
+        outline: none;
+        box-shadow: 0 0 0 0.16rem rgba(212, 175, 55, 0.25);
+    }
+
+    .form-control.input-validation-error,
+    .form-select.input-validation-error {
+        border-color: var(--danger);
+        box-shadow: 0 0 0 0.16rem rgba(224, 100, 90, 0.22);
+    }
+
+    .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .checkin-form-fields .form-group {
+        width: 100%;
+        padding-top: 0.5rem;
+        padding-bottom: 0.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .checkin-form-fields .form-control,
+    .checkin-form-fields .form-select,
+    .checkin-form-fields textarea.form-control {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .validation-message {
+        color: var(--danger);
+        font-size: 0.85rem;
+        margin-bottom: 0.9rem;
+        font-weight: 600;
+        padding: 0.6rem 0.85rem;
+        background: rgba(224, 100, 90, 0.1);
+        border: 1px solid rgba(224, 100, 90, 0.35);
+        border-radius: var(--radius);
+    }
+
+    .form-control::placeholder,
+    textarea.form-control::placeholder {
+        color: var(--text-dim);
+    }
+
+    .stat-item {
+        padding: 15px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        text-align: center;
+        color: var(--text);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-item strong {
+        color: var(--gold);
+    }
+
+    .stat-value {
+        font-size: 24px;
+        font-weight: 800;
+        margin-top: 10px;
+        color: var(--text);
+    }
+
+    .attendance-table {
+        background-color: var(--card);
+        color: var(--text);
+    }
+
+    .attendance-table thead th {
+        background-color: var(--ink-elev);
+        color: var(--gold);
+        border-color: var(--border);
+    }
+
+    .attendance-table tbody td,
+    .attendance-table tbody th {
+        color: var(--text);
+        border-color: var(--border);
+        background-color: var(--card);
+        padding-top: 0.9rem;
+        padding-bottom: 0.9rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+
+    .attendance-table strong {
+        color: #fff8dc;
+    }
+
+    .attendance-table small,
+    .attendance-table .text-muted {
+        color: #fff4c8 !important;
+    }
+
+    .attendance-table .badge {
+        padding: 0.42rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .attendance-table .bg-success {
+        background: #2e8b57 !important;
+        color: #f7fff9 !important;
+        border: 1px solid #62d19d;
+    }
+
+    .attendance-table .bg-danger {
+        background: #9a2f2a !important;
+        color: #fff8dc !important;
+        border: 1px solid #d86e67;
+    }
+
+    .attendance-table .btn {
+        border-radius: 6px;
+        font-weight: 700;
+    }
+
+    .attendance-table .btn-warning {
+        background: linear-gradient(135deg, #d4af37 0%, #f0c95c 100%);
+        color: #14120f;
+        border: 1px solid #f0c95c;
+    }
+
+    .attendance-table .btn-danger {
+        background: linear-gradient(135deg, #b63d37 0%, #d94b46 100%);
+        color: #fff8dc;
+        border: 1px solid #f08a80;
+    }
+
+    .attendance-table .btn-warning:hover,
+    .attendance-table .btn-danger:hover {
+        filter: brightness(1.05);
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(212, 175, 55, 0.08);
+    }
+</style>
+
+@code {
+    private List<EventItem> events = new();
+    private EventEase.Models.Attendance newAttendance = new();
+    private int selectedEventId = 0;
+    private bool showCheckinForm = false;
+    private bool showCheckinValidation = false;
+    private string? checkInErrorMessage;
+
+    protected override void OnInitialized()
+    {
+        events = EventService.GetAllEvents();
+    }
+
+    private void OnEventChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var eventId))
+        {
+            selectedEventId = eventId;
+            newAttendance = new EventEase.Models.Attendance { EventId = eventId };
+        }
+    }
+
+    private void CheckInAttendee()
+    {
+        showCheckinValidation = true;
+        checkInErrorMessage = null;
+
+        if (selectedEventId <= 0)
+        {
+            checkInErrorMessage = "Please select an event before checking in an attendee.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newAttendance.FullName))
+        {
+            checkInErrorMessage = "Full name is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newAttendance.Email))
+        {
+            checkInErrorMessage = "Email is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newAttendance.Phone))
+        {
+            checkInErrorMessage = "Phone is required.";
+            return;
+        }
+
+        newAttendance.EventId = selectedEventId;
+        AttendanceService.AddAttendance(newAttendance);
+        newAttendance = new EventEase.Models.Attendance();
+        selectedEventId = 0;
+        showCheckinValidation = false;
+        checkInErrorMessage = null;
+        showCheckinForm = false;
+        StateHasChanged();
+    }
+
+    private void CheckOut(int attendanceId)
+    {
+        AttendanceService.CheckOut(attendanceId);
+        StateHasChanged();
+    }
+
+    private void DeleteAttendee(int attendanceId)
+    {
+        AttendanceService.DeleteAttendance(attendanceId);
+        StateHasChanged();
+    }
+}

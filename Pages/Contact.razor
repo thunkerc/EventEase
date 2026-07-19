@@ -1,0 +1,138 @@
+@page "/contacts"
+@inject ContactService ContactService
+@using EventEase.Models
+@using ContactModel = EventEase.Models.Contact
+
+<PageTitle>Contacts - EventEase</PageTitle>
+
+<div class="contacts-dashboard">
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <h1 class="mb-0">Contacts</h1>
+    </div>
+    
+    @if (contacts == null)
+    {
+        <p class="status-text">Loading contacts...</p>
+    }
+    else if (contacts.Count == 0)
+    {
+        <p class="status-text">No contacts found.</p>
+    }
+    else
+    {
+        <div class="contacts-list">
+            @foreach (var contact in contacts)
+            {
+                <div class="contact-card">
+                    <div class="contact-header">
+                        <h3>@contact.Name</h3>
+                        <p class="company">@contact.Company</p>
+                    </div>
+                    <div class="contact-info">
+                        <p><strong>Email:</strong> <a href="mailto:@contact.Email">@contact.Email</a></p>
+                        <p><strong>Phone:</strong> <a href="tel:@contact.Phone">@contact.Phone</a></p>
+                        <p><strong>Added:</strong> @contact.CreatedAt.ToString("MMM d, yyyy")</p>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .contacts-dashboard {
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+        padding: 1.25rem 1.5rem 2rem;
+        border: 1px solid rgba(212, 175, 55, 0.18);
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at top right, rgba(212, 175, 55, 0.12), transparent 18%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .page-header {
+        padding: 0.5rem 0 0.9rem;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 1.5rem;
+    }
+
+    .page-header h1 {
+        margin: 0;
+        color: var(--text);
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .contacts-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .contact-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .contact-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .contact-header {
+        margin-bottom: 15px;
+        border-bottom: 1px solid rgba(212, 175, 55, 0.34);
+        padding-bottom: 10px;
+    }
+
+    .contact-header h3 {
+        margin: 0 0 5px 0;
+        color: var(--gold);
+    }
+
+    .company {
+        margin: 0;
+        font-size: 14px;
+        color: var(--text-dim);
+        font-weight: 500;
+    }
+
+    .contact-info p {
+        margin: 8px 0;
+        font-size: 14px;
+        color: var(--text);
+    }
+
+    .contact-info a {
+        color: var(--gold);
+        text-decoration: none;
+    }
+
+    .contact-info a:hover {
+        text-decoration: underline;
+    }
+
+    .status-text {
+        text-align: center;
+        color: var(--text-dim);
+        font-size: 16px;
+        padding: 40px 0;
+    }
+</style>
+
+@code {
+    private List<ContactModel>? contacts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        contacts = await ContactService.GetAllContactsAsync();
+    }
+}

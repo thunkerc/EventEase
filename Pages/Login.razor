@@ -1,0 +1,295 @@
+@page "/login"
+@using System.ComponentModel.DataAnnotations
+@using EventEase.Models
+@using EventEase.Services
+@inject UserSessionService UserSessionService
+@inject NavigationManager Nav
+
+<PageTitle>Login - EventEase</PageTitle>
+
+<div class="login-container">
+    <div class="login-card">
+        <h1>Welcome to EventEase</h1>
+        <p class="subtitle">Sign in to your account</p>
+
+        @if (!string.IsNullOrEmpty(successMessage))
+        {
+            <div class="alert alert-success">
+                @successMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger">
+                @errorMessage
+            </div>
+        }
+
+        <EditForm Model="loginModel" OnValidSubmit="HandleLogin" class="login-form">
+            <DataAnnotationsValidator />
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <InputText id="username" @bind-Value="loginModel.Username" class="form-control" placeholder="Enter your username" />
+                <ValidationMessage For="() => loginModel.Username" />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="password-input-wrap">
+                    <InputText id="password" type="@(showPassword ? "text" : "password")" @bind-Value="loginModel.Password" class="form-control" placeholder="Enter your password" />
+                    <button type="button" class="password-toggle-btn" @onclick="TogglePasswordVisibility">
+                        @(showPassword ? "Hide" : "Show")
+                    </button>
+                </div>
+                <ValidationMessage For="() => loginModel.Password" />
+            </div>
+
+            <button type="submit" class="btn-login">Sign In</button>
+        </EditForm>
+
+        <div class="demo-users">
+            <p><strong>Demo Credentials:</strong></p>
+            <ul>
+                <li><strong>Admin:</strong> john_admin / Admin123!</li>
+                <li><strong>Organizer:</strong> sarah_org / Org123!</li>
+                <li><strong>Attendee:</strong> mike_attendee / Attend123!</li>
+            </ul>
+        </div>
+
+        <div class="back-link">
+            <a href="/">← Back to Browse</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .login-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 90vh;
+        background:
+            radial-gradient(circle at top right, rgba(212, 175, 55, 0.12), transparent 18%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+        padding: 20px;
+    }
+
+    .login-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+        padding: 40px;
+        max-width: 420px;
+        width: 100%;
+    }
+
+    .login-card h1 {
+        text-align: center;
+        color: var(--gold);
+        margin-bottom: 10px;
+        font-size: 28px;
+    }
+
+    .subtitle {
+        text-align: center;
+        color: var(--text-dim);
+        margin-bottom: 30px;
+    }
+
+    .alert {
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .alert-success {
+        background-color: rgba(46, 139, 87, 0.18);
+        color: #dff7e7;
+        border: 1px solid rgba(98, 209, 157, 0.45);
+    }
+
+    .alert-danger {
+        background-color: rgba(154, 47, 42, 0.22);
+        color: #ffd8d3;
+        border: 1px solid rgba(216, 110, 103, 0.55);
+    }
+
+    .login-form {
+        margin-bottom: 30px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .password-input-wrap {
+        position: relative;
+    }
+
+    .password-toggle-btn {
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        transform: translateY(-50%);
+        border: 1px solid var(--border);
+        background: rgba(212, 175, 55, 0.12);
+        color: var(--gold);
+        border-radius: 6px;
+        padding: 0.28rem 0.55rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 10px 80px 10px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        background: var(--ink-elev);
+        color: var(--text);
+    }
+
+    .form-control::placeholder {
+        color: var(--text-dim);
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--gold);
+        box-shadow: 0 0 0 0.16rem rgba(240, 201, 92, 0.22);
+    }
+
+    .form-control.input-validation-error {
+        border-color: #ff8b82;
+        box-shadow: 0 0 0 0.16rem rgba(255, 107, 107, 0.22);
+    }
+
+    .btn-login {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, var(--gold) 0%, var(--gold-bright) 100%);
+        color: var(--ink);
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.2s, filter 0.15s ease;
+    }
+
+    .btn-login:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+    }
+
+    .demo-users {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 13px;
+    }
+
+    .demo-users p {
+        margin: 0 0 10px 0;
+        font-weight: 700;
+        color: var(--gold);
+    }
+
+    .demo-users ul {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--text);
+    }
+
+    .demo-users li {
+        margin-bottom: 5px;
+    }
+
+    .back-link {
+        text-align: center;
+    }
+
+    .back-link a {
+        color: var(--gold);
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .back-link a:hover {
+        text-decoration: underline;
+    }
+
+    .validation-message {
+        color: #ff9a94;
+        font-size: 0.85rem;
+        margin-top: 0.4rem;
+    }
+</style>
+
+@code {
+    private LoginModel loginModel = new();
+    private string? errorMessage;
+    private string? successMessage;
+    private bool showPassword;
+
+    private class LoginModel
+    {
+        [Required(ErrorMessage = "Username is required")]
+        public string Username { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    private void TogglePasswordVisibility()
+    {
+        showPassword = !showPassword;
+    }
+
+    private void HandleLogin()
+    {
+        errorMessage = null;
+        successMessage = null;
+
+        var user = UserSessionService.GetUserByUsername(loginModel.Username);
+        if (user == null)
+        {
+            errorMessage = "Username not found.";
+            return;
+        }
+
+        if (user.Password != loginModel.Password)
+        {
+            errorMessage = "Invalid password.";
+            return;
+        }
+
+        if (!user.IsActive)
+        {
+            errorMessage = "Your account is inactive.";
+            return;
+        }
+
+        // Create session
+        var session = UserSessionService.CreateSession(user);
+        if (session != null)
+        {
+            successMessage = $"Welcome {user.FullName}! Redirecting...";
+            Task.Delay(1500).ContinueWith(_ => Nav.NavigateTo("/sessions"));
+        }
+    }
+}

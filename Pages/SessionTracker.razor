@@ -1,0 +1,458 @@
+@page "/sessions"
+@using EventEase.Models
+@using EventEase.Services
+@inject UserSessionService UserSessionService
+
+<PageTitle>Session Tracker - EventEase</PageTitle>
+
+<div class="session-dashboard container mt-5">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="page-header d-flex justify-content-between align-items-center mb-4">
+                <h1>User Session Tracker</h1>
+                <button class="btn refresh-btn" @onclick="RefreshStats">Refresh</button>
+            </div>
+
+            @{
+                var stats = UserSessionService.GetSessionStats();
+            }
+
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Active Sessions</div>
+                        <div class="stat-value">@stats.ActiveSessions</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Sessions</div>
+                        <div class="stat-value">@stats.TotalSessions</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Unique Users</div>
+                        <div class="stat-value">@stats.UniqueUsers</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">Avg Duration</div>
+                        <div class="stat-value">@stats.FormattedAverageSessionDuration</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mb-5">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Active Sessions</h5>
+                        </div>
+                        <div class="card-body">
+                            @{
+                                var activeSessions = UserSessionService.GetActiveSessions();
+                            }
+
+                            @if (activeSessions.Count > 0)
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover active-sessions-table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>User</th>
+                                                <th>Login Time</th>
+                                                <th>Duration</th>
+                                                <th>Device</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var session in activeSessions)
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <strong>@session.Username</strong>
+                                                        <br>
+                                                        <small class="text-muted">@session.Email</small>
+                                                    </td>
+                                                    <td>
+                                                        <small>@session.FormattedLoginTime</small>
+                                                    </td>
+                                                    <td>
+                                                        <small>@session.FormattedDuration</small>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-info">@session.DeviceInfo</span>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-success">Active</span>
+                                                    </td>
+                                                    <td>
+                                                        <button class="btn btn-sm end-session-btn" @onclick="() => EndSession(session.SessionId)">
+                                                            End Session
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted">No active sessions</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card session-history-card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Session History</h5>
+                        </div>
+                        <div class="card-body">
+                            @{
+                                var sessionHistory = UserSessionService.GetSessionHistory(20);
+                            }
+
+                            @if (sessionHistory.Count > 0)
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover session-history-table">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>User</th>
+                                                <th>Login</th>
+                                                <th>Logout</th>
+                                                <th>Duration</th>
+                                                <th>Device</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var session in sessionHistory)
+                                            {
+                                                <tr class="@(session.IsActive ? "table-light" : "")">
+                                                    <td>
+                                                        <strong>@session.Username</strong>
+                                                    </td>
+                                                    <td>
+                                                        <small>@session.FormattedLoginTime</small>
+                                                    </td>
+                                                    <td>
+                                                        <small>@session.FormattedLogoutTime</small>
+                                                    </td>
+                                                    <td>
+                                                        <small>@session.FormattedDuration</small>
+                                                    </td>
+                                                    <td>
+                                                        <span class="badge bg-info">@session.DeviceInfo</span>
+                                                    </td>
+                                                    <td>
+                                                        @if (session.IsActive)
+                                                        {
+                                                            <span class="badge bg-success">Active</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary">Ended</span>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted">No session history</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .session-dashboard {
+        max-width: 1200px;
+        margin-left: auto;
+        margin-right: auto;
+        padding: 1.25rem 1.5rem 2rem;
+        border: 1px solid rgba(212, 175, 55, 0.18);
+        border-radius: 16px;
+        background:
+            radial-gradient(circle at top right, rgba(212, 175, 55, 0.12), transparent 18%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0));
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .page-header {
+        padding: 0.5rem 0 0.9rem;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 1.5rem;
+    }
+
+    .page-header h1 {
+        margin: 0;
+        color: var(--text);
+        font-size: 2rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+
+    .stat-card {
+        background: var(--card);
+        color: var(--text);
+        padding: 20px;
+        min-height: 134px;
+        border-radius: var(--radius);
+        text-align: center;
+        border: 1px solid var(--border);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--gold);
+        opacity: 0.95;
+        margin-bottom: 10px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .stat-value {
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--text);
+    }
+
+    .refresh-btn {
+        padding: 0.7rem 1.15rem;
+        background: linear-gradient(135deg, var(--gold) 0%, var(--gold-bright) 100%);
+        color: var(--ink);
+        border: 1px solid var(--gold-bright);
+        border-radius: 8px;
+        font-weight: 700;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .refresh-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.22);
+        filter: brightness(1.04);
+        color: var(--ink);
+    }
+
+    .card {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+        margin-bottom: 20px;
+        overflow: hidden;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, var(--ink-elev) 0%, rgba(29, 26, 21, 0.95) 100%);
+        border-bottom: 1px solid var(--border);
+        padding: 20px 22px;
+        color: var(--text);
+    }
+
+    .card-body {
+        padding: 1.15rem 1.2rem;
+    }
+
+    .card-header h5 {
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: var(--gold);
+    }
+
+    .active-sessions-table {
+        background-color: var(--card);
+        color: var(--text);
+    }
+
+    .active-sessions-table thead th {
+        background-color: var(--ink-elev);
+        color: var(--gold);
+        border-color: var(--border);
+    }
+
+    .active-sessions-table tbody td,
+    .active-sessions-table tbody th {
+        color: var(--text);
+        border-color: var(--border);
+        background-color: var(--card);
+        padding-top: 0.9rem;
+        padding-bottom: 0.9rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+
+    .active-sessions-table tbody tr {
+        height: 72px;
+    }
+
+    .active-sessions-table strong {
+        color: #fff8dc;
+    }
+
+    .active-sessions-table small,
+    .active-sessions-table .text-muted {
+        color: #fff4c8 !important;
+    }
+
+    .active-sessions-table .badge,
+    .session-history-table .badge {
+        padding: 0.42rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        border: 1px solid transparent;
+    }
+
+    .active-sessions-table .bg-info,
+    .session-history-table .bg-info {
+        background: #f0c95c !important;
+        color: #14120f !important;
+        border-color: #f0c95c;
+    }
+
+    .active-sessions-table .bg-success,
+    .session-history-table .bg-success {
+        background: #2e8b57 !important;
+        color: #f7fff9 !important;
+        border-color: #62d19d;
+    }
+
+    .active-sessions-table .bg-secondary,
+    .session-history-table .bg-secondary {
+        background: #6b6555 !important;
+        color: #fff8dc !important;
+        border-color: #a59e82;
+    }
+
+    .end-session-btn {
+        padding: 0.45rem 0.8rem;
+        background: linear-gradient(135deg, #b63d37 0%, #d94b46 100%);
+        color: #fff8dc;
+        border: 1px solid #f08a80;
+        border-radius: 6px;
+        font-weight: 700;
+    }
+
+    .end-session-btn:hover {
+        background: linear-gradient(135deg, #9f322e 0%, #c43a36 100%);
+        color: #ffffff;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(212, 175, 55, 0.08);
+    }
+
+    .active-sessions-table.table-hover tbody tr:hover {
+        background-color: rgba(240, 201, 92, 0.14);
+    }
+
+    .session-history-card {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+    }
+
+    .session-history-table {
+        background-color: var(--card);
+        color: var(--text);
+    }
+
+    .session-history-table thead th {
+        background-color: var(--ink-elev);
+        color: var(--gold);
+        border-color: var(--border);
+    }
+
+    .session-history-table tbody td,
+    .session-history-table tbody th {
+        color: var(--text);
+        border-color: var(--border);
+        background-color: var(--card);
+        padding-top: 0.85rem;
+        padding-bottom: 0.85rem;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
+
+    .session-history-table tbody tr {
+        height: 68px;
+    }
+
+    .session-history-table strong {
+        color: #fff8dc;
+    }
+
+    .session-history-table small {
+        color: #fff4c8 !important;
+    }
+
+    .session-history-table.table-hover tbody tr:hover {
+        background-color: rgba(240, 201, 92, 0.14);
+    }
+
+    .session-history-table.table-hover tbody tr:hover th,
+    .session-history-table.table-hover tbody tr:hover td {
+        color: #fff8dc;
+    }
+
+    code {
+        background-color: #f4f4f4;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 12px;
+    }
+
+    .d-flex {
+        display: flex;
+    }
+
+    .justify-content-between {
+        justify-content: space-between;
+    }
+
+    .align-items-center {
+        align-items: center;
+    }
+</style>
+
+@code {
+    private void RefreshStats()
+    {
+        StateHasChanged();
+    }
+
+    private void EndSession(string sessionId)
+    {
+        UserSessionService.EndSession(sessionId);
+        StateHasChanged();
+    }
+}

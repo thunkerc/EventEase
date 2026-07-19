@@ -1,0 +1,82 @@
+@page "/"
+@inject EventService EventService
+@inject NavigationManager Nav
+
+<PageTitle>Browse Events - EventEase</PageTitle>
+
+<section class="hero">
+    <h1>Find your next event</h1>
+    <p>Corporate summits, galas, and social gatherings — all in one place.</p>
+</section>
+
+<section class="toolbar">
+    <input class="search-input" placeholder="Search events by name or location..."
+           @bind="searchTerm" @bind:event="oninput" />
+
+    <div class="chip-row">
+        <button class="chip @(selectedCategory == "" ? "chip-active" : "")" @onclick='() => SelectCategory("")'>All</button>
+        @foreach (var cat in categories)
+        {
+            <button class="chip @(selectedCategory == cat ? "chip-active" : "")" @onclick="() => SelectCategory(cat)">@cat</button>
+        }
+    </div>
+</section>
+
+@if (events is null)
+{
+    <p class="status-text">Loading events...</p>
+}
+else if (!FilteredEvents.Any())
+{
+    <p class="status-text">No events match your search.</p>
+}
+else
+{
+    <div class="event-grid">
+        @foreach (var evt in FilteredEvents)
+        {
+            <div class="event-card" @onclick="() => GoToDetails(evt.Id)">
+                <div class="event-card-img" style="background-image:url('@evt.ImageUrl')">
+                    <span class="badge">@evt.Category</span>
+                    @if (evt.IsFull)
+                    {
+                        <span class="badge badge-full">Full</span>
+                    }
+                </div>
+                <div class="event-card-body">
+                    <h3>@evt.Name</h3>
+                    <p class="event-meta">@evt.FormattedDate</p>
+                    <p class="event-meta">@evt.Location</p>
+                    <div class="event-card-footer">
+                        <span class="price">@(evt.Price == 0 ? "Free" : $"${evt.Price:F2}")</span>
+                        <span class="spots">@evt.SpotsLeft spots left</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<EventItem>? events;
+    private List<string> categories = new();
+    private string searchTerm = "";
+    private string selectedCategory = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        events = await EventService.GetEventsAsync();
+        categories = await EventService.GetCategoriesAsync();
+    }
+
+    private IEnumerable<EventItem> FilteredEvents =>
+        (events ?? new())
+        .Where(e => selectedCategory == "" || e.Category == selectedCategory)
+        .Where(e => string.IsNullOrWhiteSpace(searchTerm)
+            || e.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)
+            || e.Location.Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
+
+    private void SelectCategory(string cat) => selectedCategory = cat;
+
+    private void GoToDetails(int id) => Nav.NavigateTo($"/events/{id}");
+}

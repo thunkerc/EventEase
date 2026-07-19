@@ -1,0 +1,26 @@
+@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <header class="topbar">
+        <a href="/" class="brand">
+            <span class="brand-mark">EE</span>
+            <span class="brand-name">Event<span class="accent">Ease</span></span>
+        </a>
+        <nav class="topnav" aria-label="Primary navigation">
+            <NavLink href="/" Match="NavLinkMatch.All">Browse</NavLink>
+            <NavLink href="/attendance">Attendance</NavLink>
+            <NavLink href="/sessions">Sessions</NavLink>
+            <NavLink href="/about">About</NavLink>
+            <NavLink href="/contacts">Contacts</NavLink>
+            <NavLink href="/login" class="btn-login-nav">Login</NavLink>
+        </nav>
+    </header>
+
+    <main class="content">
+        @Body
+    </main>
+
+    <footer class="footer">
+        <p>&copy; @DateTime.Now.Year EventEase. Corporate &amp; social event management.</p>
+    </footer>
+</div>

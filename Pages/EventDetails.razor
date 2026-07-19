@@ -1,0 +1,53 @@
+@page "/events/{Id:int}"
+@inject EventService EventService
+@inject NavigationManager Nav
+
+<PageTitle>@(evt?.Name ?? "Event") - EventEase</PageTitle>
+
+@if (evt is null)
+{
+    <p class="status-text">Loading event...</p>
+}
+else
+{
+    <a href="/" class="back-link">&larr; Back to events</a>
+
+    <div class="details-layout">
+        <div class="details-img" style="background-image:url('@evt.ImageUrl')"></div>
+
+        <div class="details-body">
+            <span class="badge">@evt.Category</span>
+            <h1>@evt.Name</h1>
+
+            <ul class="details-list">
+                <li><strong>Date:</strong> @evt.FormattedDate at @evt.FormattedTime</li>
+                <li><strong>Location:</strong> @evt.Location</li>
+                <li><strong>Price:</strong> @(evt.Price == 0 ? "Free" : $"${evt.Price:F2}")</li>
+                <li><strong>Availability:</strong> @evt.SpotsLeft of @evt.Capacity spots left</li>
+            </ul>
+
+            <p class="details-description">@evt.Description</p>
+
+            @if (evt.IsFull)
+            {
+                <button class="btn-primary btn-disabled" disabled>Event Full</button>
+            }
+            else
+            {
+                <button class="btn-primary" @onclick="GoToRegister">Register Now</button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private EventItem? evt;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        evt = await EventService.GetEventByIdAsync(Id);
+    }
+
+    private void GoToRegister() => Nav.NavigateTo($"/events/{Id}/register");
+}
